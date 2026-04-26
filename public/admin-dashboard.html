@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard – Cake Nest BakeShop</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .admin-layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 240px; flex-shrink: 0;
+      background: linear-gradient(180deg, #2C1810 0%, #5C3D2E 100%);
+      padding: 24px 0;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .sidebar-logo { padding: 0 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 16px; }
+    .sidebar-logo strong { color: white; font-family: var(--font-display); font-size: 17px; }
+    .sidebar-logo span { display: block; color: rgba(255,255,255,0.5); font-size: 11px; margin-top: 3px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 20px; color: rgba(255,255,255,0.7);
+      cursor: pointer; transition: all 0.2s; font-size: 14px; font-weight: 500;
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.07); color: white; }
+    .nav-item.active { background: rgba(232,98,26,0.2); color: var(--accent); border-left-color: var(--accent); }
+    .nav-item .icon { font-size: 18px; }
+    .admin-main { flex: 1; background: var(--cream); overflow-y: auto; }
+    .admin-topbar {
+      background: white; padding: 16px 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 100;
+    }
+    .admin-topbar h1 { font-family: var(--font-display); font-size: 22px; color: var(--text); }
+    .admin-content { padding: 28px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 20px; margin-bottom: 32px; }
+    .stat-card { background: white; border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+    .stat-card .stat-icon { font-size: 32px; margin-bottom: 12px; }
+    .stat-card .stat-value { font-size: 28px; font-weight: 700; color: var(--primary-dark); }
+    .stat-card .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .table-wrap { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    select.status-select {
+      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
+      font-family: var(--font-body); font-size: 13px; cursor: pointer; background: white;
+    }
+  </style>
+</head>
+<body>
+  <div id="admin-check"></div>
+
+  <div class="admin-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-logo">
+        <div style="font-size:28px;margin-bottom:8px">🎂</div>
+        <strong>Cake Nest</strong>
+        <span>Admin Dashboard</span>
+      </div>
+
+      <div class="nav-item active" onclick="switchTab('overview')" id="nav-overview">
+        <span class="icon">📊</span> Overview
+      </div>
+      <div class="nav-item" onclick="switchTab('products')" id="nav-products">
+        <span class="icon">🎂</span> Products
+      </div>
+      <div class="nav-item" onclick="switchTab('orders')" id="nav-orders">
+        <span class="icon">📦</span> Orders
+      </div>
+      <div style="position:absolute;bottom:24px;left:0;right:0;padding:0 20px">
+        <button onclick="adminLogout()" class="btn btn-danger w-full btn-sm">🚪 Logout</button>
+        <a href="index.html" target="_blank" style="display:block;text-align:center;margin-top:10px;font-size:12px;color:rgba(255,255,255,0.4);text-decoration:none">🌐 View Store</a>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="admin-main">
+      <div class="admin-topbar">
+        <h1 id="page-title">Overview</h1>
+        <div id="admin-user-info" style="font-size:14px;color:var(--text-muted)"></div>
+      </div>
+
+      <div class="admin-content">
+
+        <!-- OVERVIEW TAB -->
+        <div class="tab-content active" id="tab-overview">
+          <div class="stats-grid" id="stats-grid">
+            <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-value">—</div><div class="stat-label">Loading...</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+            <div class="table-wrap">
+              <div style="padding:20px 24px;border-bottom:1px solid var(--border)"><strong style="font-size:16px">Recent Orders</strong></div>
+              <div id="recent-orders" style="padding:20px"></div>
+            </div>
+            <div class="table-wrap">
+              <div style="padding:20px 24px;border-bottom:1px solid var(--border)"><strong style="font-size:16px">Low Stock Alert</strong></div>
+              <div id="low-stock" style="padding:20px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRODUCTS TAB -->
+        <div class="tab-content" id="tab-products">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+            <h2 style="font-family:var(--font-display);font-size:20px">All Products</h2>
+            <button class="btn btn-primary" onclick="openProductModal()">+ Add New Cake</button>
+          </div>
+          <div class="table-wrap">
+            <div id="products-table-content" style="overflow-x:auto"></div>
+          </div>
+        </div>
+
+        <!-- ORDERS TAB -->
+        <div class="tab-content" id="tab-orders">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+            <h2 style="font-family:var(--font-display);font-size:20px">All Customer Orders</h2>
+            <div style="display:flex;gap:10px;align-items:center">
+              <label style="font-size:13px;color:var(--text-muted)">Filter:</label>
+              <select id="order-filter" onchange="loadOrders()" style="padding:8px 14px;border:2px solid var(--border);border-radius:50px;font-family:var(--font-body);font-size:13px;outline:none">
+                <option value="">All Orders</option>
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Preparing">Preparing</option>
+                <option value="Out for Delivery">Out for Delivery</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <button class="btn btn-outline btn-sm" onclick="loadOrders()">🔄 Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <div id="orders-table-content" style="overflow-x:auto"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCT MODAL -->
+  <div id="product-modal" class="modal-overlay hidden">
+    <div class="modal" style="max-width:580px">
+      <h3 id="modal-title">Add New Cake</h3>
+      <div id="modal-msg"></div>
+      <div class="form-group">
+        <label>Cake Name *</label>
+        <input type="text" id="p-name" placeholder="e.g. Belgian Chocolate Cake" />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="p-desc" rows="3" placeholder="Describe the cake..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Price (₹) *</label>
+          <input type="number" id="p-price" placeholder="1299" min="1" />
+        </div>
+        <div class="form-group">
+          <label>Stock *</label>
+          <input type="number" id="p-stock" placeholder="10" min="0" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <select id="p-category">
+          <option value="Classic">Classic</option>
+          <option value="Chocolate">Chocolate</option>
+          <option value="Fruit">Fruit</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Image URL</label>
+        <input type="url" id="p-image" placeholder="https://example.com/cake.jpg" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeProductModal()">Cancel</button>
+        <button class="btn btn-primary" id="save-product-btn" onclick="saveProduct()">Save Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div id="delete-modal" class="modal-overlay hidden">
+    <div class="modal" style="max-width:400px;text-align:center">
+      <div style="font-size:52px;margin-bottom:16px">🗑️</div>
+      <h3>Delete Product?</h3>
+      <p style="color:var(--text-muted);margin-top:8px">This action cannot be undone. The product will be permanently removed.</p>
+      <div class="modal-footer" style="justify-content:center;margin-top:24px">
+        <button class="btn btn-outline" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" id="confirm-delete-btn" onclick="confirmDelete()">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // Auth guard
+    if (!Auth.isLoggedIn() || !Auth.isAdmin()) {
+      window.location.href = 'admin-login.html';
+    }
+
+    const user = Auth.getUser();
+    document.getElementById('admin-user-info').textContent = `👤 ${user?.name} (Admin)`;
+
+    let editingProductId = null;
+    let deletingProductId = null;
+
+    // TAB SWITCHING
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.getElementById(`nav-${tab}`).classList.add('active');
+      const titles = { overview: 'Overview', products: 'Products Management', orders: 'Orders Management' };
+      document.getElementById('page-title').textContent = titles[tab];
+
+      if (tab === 'products') loadProducts();
+      if (tab === 'orders') loadOrders();
+      if (tab === 'overview') loadOverview();
+    }
+
+    // OVERVIEW
+    async function loadOverview() {
+      try {
+        const [orders, products] = await Promise.all([
+          apiRequest('/orders/admin/all', 'GET', null, true),
+          apiRequest('/products', 'GET', null, false)
+        ]);
+
+        const pending = orders.filter(o => o.status === 'Pending').length;
+        const delivered = orders.filter(o => o.status === 'Delivered').length;
+        const revenue = orders.filter(o => o.status !== 'Cancelled').reduce((s,o) => s + o.total_amount, 0);
+
+        document.getElementById('stats-grid').innerHTML = `
+          <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-value">${orders.length}</div><div class="stat-label">Total Orders</div></div>
+          <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-value">${pending}</div><div class="stat-label">Pending Orders</div></div>
+          <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value">${delivered}</div><div class="stat-label">Delivered</div></div>
+          <div class="stat-card"><div class="stat-icon">🎂</div><div class="stat-value">${products.length}</div><div class="stat-label">Products</div></div>
+          <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-value">${formatPrice(revenue)}</div><div class="stat-label">Total Revenue</div></div>
+        `;
+
+        // Recent orders
+        const recent = orders.slice(0, 5);
+        document.getElementById('recent-orders').innerHTML = recent.length === 0 ? '<p style="color:var(--text-muted)">No orders yet.</p>' :
+          recent.map(o => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+              <div>
+                <div style="font-weight:600;font-size:14px">#${o.id} – ${o.customer_name}</div>
+                <div style="font-size:12px;color:var(--text-muted)">${formatDate(o.created_at)}</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:13px;font-weight:600;color:var(--primary-dark)">${formatPrice(o.total_amount)}</div>
+                <span class="status-badge status-${o.status.replace(/ /g,'-')}">${o.status}</span>
+              </div>
+            </div>`).join('');
+
+        // Low stock
+        const lowStock = products.filter(p => p.stock <= 5);
+        document.getElementById('low-stock').innerHTML = lowStock.length === 0
+          ? '<p style="color:var(--success)">✅ All products well stocked!</p>'
+          : lowStock.map(p => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+              <span style="font-size:14px;font-weight:500">${p.name}</span>
+              <span style="background:#f8d7da;color:#721c24;font-size:12px;font-weight:600;padding:3px 10px;border-radius:50px">${p.stock} left</span>
+            </div>`).join('');
+
+      } catch (e) { showToast('Failed to load overview data.', 'error'); }
+    }
+
+    // PRODUCTS
+    async function loadProducts() {
+      const container = document.getElementById('products-table-content');
+      container.innerHTML = '<div class="loading-screen"><div class="spinner"></div></div>';
+      try {
+        const products = await apiRequest('/products');
+        if (products.length === 0) {
+          container.innerHTML = '<div class="empty-state"><p>No products yet. Add your first cake!</p></div>';
+          return;
+        }
+        container.innerHTML = `
+          <table class="admin-table">
+            <thead><tr>
+              <th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+              ${products.map(p => `
+                <tr>
+                  <td><img src="${p.image}" alt="${p.name}" style="width:54px;height:54px;object-fit:cover;border-radius:10px" onerror="this.src='https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=200'" /></td>
+                  <td><strong style="font-size:14px">${p.name}</strong><br/><span style="font-size:12px;color:var(--text-muted)">${(p.description||'').substring(0,50)}...</span></td>
+                  <td><span class="status-badge" style="background:rgba(232,98,26,0.1);color:var(--primary)">${p.category}</span></td>
+                  <td style="font-weight:700;color:var(--primary-dark)">${formatPrice(p.price)}</td>
+                  <td><span style="font-weight:600;color:${p.stock <= 5 ? 'var(--danger)' : 'var(--success)'}">${p.stock}</span></td>
+                  <td>
+                    <div style="display:flex;gap:8px">
+                      <button class="btn btn-outline btn-sm" onclick="openProductModal(${p.id})">✏️ Edit</button>
+                      <button class="btn btn-danger btn-sm" onclick="openDeleteModal(${p.id})">🗑️</button>
+                    </div>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } catch (e) { container.innerHTML = '<div class="alert alert-error" style="margin:20px">Failed to load products.</div>'; }
+    }
+
+    // PRODUCT MODAL
+    function openProductModal(id = null) {
+      editingProductId = id;
+      document.getElementById('modal-msg').innerHTML = '';
+      document.getElementById('modal-title').textContent = id ? 'Edit Cake' : 'Add New Cake';
+      document.getElementById('save-product-btn').textContent = id ? 'Update Product' : 'Save Product';
+
+      if (id) {
+        apiRequest(`/products/${id}`).then(p => {
+          document.getElementById('p-name').value = p.name;
+          document.getElementById('p-desc').value = p.description || '';
+          document.getElementById('p-price').value = p.price;
+          document.getElementById('p-stock').value = p.stock;
+          document.getElementById('p-category').value = p.category;
+          document.getElementById('p-image').value = p.image || '';
+        });
+      } else {
+        document.getElementById('p-name').value = '';
+        document.getElementById('p-desc').value = '';
+        document.getElementById('p-price').value = '';
+        document.getElementById('p-stock').value = '10';
+        document.getElementById('p-category').value = 'Classic';
+        document.getElementById('p-image').value = '';
+      }
+      document.getElementById('product-modal').classList.remove('hidden');
+    }
+
+    function closeProductModal() { document.getElementById('product-modal').classList.add('hidden'); }
+
+    async function saveProduct() {
+      const name = document.getElementById('p-name').value.trim();
+      const description = document.getElementById('p-desc').value.trim();
+      const price = parseFloat(document.getElementById('p-price').value);
+      const stock = parseInt(document.getElementById('p-stock').value);
+      const category = document.getElementById('p-category').value;
+      const image = document.getElementById('p-image').value.trim();
+      const msgEl = document.getElementById('modal-msg');
+      const btn = document.getElementById('save-product-btn');
+
+      if (!name || !price || !category) {
+        msgEl.innerHTML = '<div class="alert alert-error">Name, price and category are required.</div>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        if (editingProductId) {
+          await apiRequest(`/products/${editingProductId}`, 'PUT', { name, description, price, category, image, stock }, true);
+          showToast('Product updated!', 'success');
+        } else {
+          await apiRequest('/products', 'POST', { name, description, price, category, image, stock }, true);
+          showToast('Product added!', 'success');
+        }
+        closeProductModal();
+        loadProducts();
+      } catch (e) {
+        msgEl.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+      }
+      btn.disabled = false;
+      btn.textContent = editingProductId ? 'Update Product' : 'Save Product';
+    }
+
+    // DELETE MODAL
+    function openDeleteModal(id) {
+      deletingProductId = id;
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+    function closeDeleteModal() { document.getElementById('delete-modal').classList.add('hidden'); }
+    async function confirmDelete() {
+      try {
+        await apiRequest(`/products/${deletingProductId}`, 'DELETE', null, true);
+        showToast('Product deleted!', 'success');
+        closeDeleteModal();
+        loadProducts();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    // ORDERS
+    async function loadOrders() {
+      const container = document.getElementById('orders-table-content');
+      container.innerHTML = '<div class="loading-screen"><div class="spinner"></div></div>';
+      const filter = document.getElementById('order-filter')?.value;
+      try {
+        let orders = await apiRequest('/orders/admin/all', 'GET', null, true);
+        if (filter) orders = orders.filter(o => o.status === filter);
+
+        if (orders.length === 0) {
+          container.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-muted)">No orders found.</div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <table class="admin-table">
+            <thead><tr>
+              <th>#</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Date</th><th>Status</th><th>Update</th>
+            </tr></thead>
+            <tbody>
+              ${orders.map(o => `
+                <tr>
+                  <td style="font-weight:700">#${o.id}</td>
+                  <td>
+                    <strong>${o.customer_name}</strong><br/>
+                    <span style="font-size:12px;color:var(--text-muted)">${o.user_email}</span><br/>
+                    <span style="font-size:12px;color:var(--text-muted)">📞 ${o.phone}</span><br/>
+                    <span style="font-size:11px;color:var(--text-muted)">📍 ${o.address.substring(0,40)}...</span>
+                  </td>
+                  <td style="font-size:13px">
+                    ${(o.items||[]).map(i=>`${i.name} ×${i.quantity}`).join('<br/>')}
+                  </td>
+                  <td style="font-weight:700;color:var(--primary-dark)">${formatPrice(o.total_amount)}</td>
+                  <td style="font-size:13px">${o.payment_method}</td>
+                  <td style="font-size:13px">${formatDate(o.created_at)}</td>
+                  <td><span class="status-badge status-${o.status.replace(/ /g,'-')}">${o.status}</span></td>
+                  <td>
+                    <select class="status-select" onchange="updateOrderStatus(${o.id}, this.value)">
+                      <option value="">— Change —</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Confirmed">Confirmed</option>
+                      <option value="Preparing">Preparing</option>
+                      <option value="Out for Delivery">Out for Delivery</option>
+                      <option value="Delivered">Delivered</option>
+                      <option value="Cancelled">Cancelled</option>
+                    </select>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } catch (e) { container.innerHTML = '<div class="alert alert-error" style="margin:20px">Failed to load orders.</div>'; }
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      if (!status) return;
+      try {
+        await apiRequest(`/orders/admin/status/${orderId}`, 'PUT', { status }, true);
+        showToast(`Order #${orderId} → ${status}`, 'success');
+        loadOrders();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    function adminLogout() {
+      Auth.clear();
+      window.location.href = 'admin-login.html';
+    }
+
+    // Close modals on overlay click
+    document.getElementById('product-modal').addEventListener('click', function(e) {
+      if (e.target === this) closeProductModal();
+    });
+    document.getElementById('delete-modal').addEventListener('click', function(e) {
+      if (e.target === this) closeDeleteModal();
+    });
+
+    // Initial load
+    loadOverview();
+  </script>
+</body>
+</html>

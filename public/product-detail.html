@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Detail – Cake Nest BakeShop</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="main-header"></div>
+
+  <div class="container" style="padding:40px 24px 80px">
+    <div id="product-content"><div class="loading-screen"><div class="spinner"></div><p>Loading...</p></div></div>
+  </div>
+
+  <div id="main-footer"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderHeader();
+    renderFooter();
+
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+
+    if (!id) {
+      window.location.href = 'products.html';
+    }
+
+    async function loadProduct() {
+      try {
+        const p = await apiRequest(`/products/${id}`);
+        document.title = `${p.name} – Cake Nest BakeShop`;
+
+        document.getElementById('product-content').innerHTML = `
+          <a href="products.html" style="color:var(--primary);text-decoration:none;font-size:14px;display:inline-flex;align-items:center;gap:6px;margin-bottom:28px">← Back to Cakes</a>
+          <div class="two-col">
+            <div>
+              <img class="product-img-detail" src="${p.image}" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600'" />
+            </div>
+            <div>
+              <div style="display:inline-block;background:rgba(232,98,26,0.1);color:var(--primary);font-size:12px;font-weight:600;padding:5px 16px;border-radius:50px;margin-bottom:16px;text-transform:uppercase;letter-spacing:1px">${p.category}</div>
+              <h1 style="font-family:var(--font-display);font-size:36px;color:var(--text);line-height:1.2;margin-bottom:16px">${p.name}</h1>
+              <p style="color:var(--text-muted);font-size:16px;line-height:1.7;margin-bottom:28px">${p.description}</p>
+
+              <div style="background:var(--cream-dark);border-radius:var(--radius);padding:24px;margin-bottom:28px">
+                <div style="font-size:36px;font-weight:700;color:var(--primary-dark)">${formatPrice(p.price)}</div>
+                <div style="font-size:13px;color:var(--text-muted);margin-top:4px">per cake · Free delivery above ₹1500</div>
+              </div>
+
+              <div style="margin-bottom:28px">
+                <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px">Quantity</div>
+                <div class="qty-control">
+                  <button class="qty-btn" onclick="changeQty(-1)">−</button>
+                  <input class="qty-input" type="number" id="qty" value="1" min="1" max="${p.stock}" />
+                  <button class="qty-btn" onclick="changeQty(1)">+</button>
+                  <span style="font-size:13px;color:var(--text-muted)">(${p.stock} available)</span>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:14px;flex-wrap:wrap">
+                <button class="btn btn-primary btn-lg" onclick="addToCart(${p.id})" ${p.stock === 0 ? 'disabled' : ''}>
+                  🛒 ${p.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+                </button>
+                <button class="btn btn-outline btn-lg" onclick="buyNow(${p.id})">
+                  ⚡ Buy Now
+                </button>
+              </div>
+
+              <div style="margin-top:32px;border-top:1px solid var(--border);padding-top:24px">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--text-muted)">
+                    <span style="font-size:20px">🎂</span> Freshly baked on order
+                  </div>
+                  <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--text-muted)">
+                    <span style="font-size:20px">🚚</span> Same day delivery available
+                  </div>
+                  <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--text-muted)">
+                    <span style="font-size:20px">✅</span> 100% satisfaction guaranteed
+                  </div>
+                  <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--text-muted)">
+                    <span style="font-size:20px">💳</span> Cash on Delivery available
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } catch (e) {
+        document.getElementById('product-content').innerHTML = `
+          <div class="empty-state"><div class="icon">❌</div><h3>Product not found</h3><a href="products.html" class="btn btn-primary">Back to Cakes</a></div>
+        `;
+      }
+    }
+
+    function changeQty(delta) {
+      const input = document.getElementById('qty');
+      let val = parseInt(input.value) + delta;
+      if (val < 1) val = 1;
+      if (val > parseInt(input.max)) val = parseInt(input.max);
+      input.value = val;
+    }
+
+    async function addToCart(productId) {
+      if (!Auth.isLoggedIn()) { showToast('Please login to add items to cart!', 'warning'); setTimeout(() => location.href = 'login.html', 1000); return; }
+      if (Auth.isAdmin()) { showToast('Admins cannot place orders.', 'error'); return; }
+      const qty = parseInt(document.getElementById('qty').value);
+      try {
+        await apiRequest('/cart/add', 'POST', { product_id: productId, quantity: qty }, true);
+        showToast('Added to cart! 🛒', 'success');
+        updateCartCount();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function buyNow(productId) {
+      if (!Auth.isLoggedIn()) { showToast('Please login first!', 'warning'); setTimeout(() => location.href = 'login.html', 1000); return; }
+      if (Auth.isAdmin()) { showToast('Admins cannot place orders.', 'error'); return; }
+      const qty = parseInt(document.getElementById('qty').value);
+      try {
+        await apiRequest('/cart/add', 'POST', { product_id: productId, quantity: qty }, true);
+        window.location.href = 'cart.html';
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    loadProduct();
+  </script>
+</body>
+</html>

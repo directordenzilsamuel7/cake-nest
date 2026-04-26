@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cake Nest BakeShop – Premium Cakes</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="main-header"></div>
+
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="container">
+      <div class="two-col" style="align-items:center">
+        <div class="hero-content">
+          <div class="hero-tag">🎂 Freshly Baked Every Day</div>
+          <h1>Cakes That Make <em>Every Moment</em> Sweeter</h1>
+          <p>Handcrafted with love using premium ingredients. From classic red velvet to exotic creations — we bake happiness into every slice.</p>
+          <div class="hero-btns">
+            <a href="products.html" class="btn btn-primary btn-lg">🛍️ Order Now</a>
+            <a href="products.html?category=Custom" class="btn btn-outline btn-lg">✨ Custom Cakes</a>
+          </div>
+          <div style="display:flex;gap:32px;margin-top:40px">
+            <div><strong style="font-size:22px;color:var(--primary-dark)">500+</strong><br/><span style="font-size:13px;color:var(--text-muted)">Happy Customers</span></div>
+            <div><strong style="font-size:22px;color:var(--primary-dark)">50+</strong><br/><span style="font-size:13px;color:var(--text-muted)">Cake Varieties</span></div>
+            <div><strong style="font-size:22px;color:var(--primary-dark)">4.9★</strong><br/><span style="font-size:13px;color:var(--text-muted)">Average Rating</span></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">
+          <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500" alt="Chocolate Cake" style="width:200px;height:240px;object-fit:cover;border-radius:20px;box-shadow:var(--shadow-hover)" />
+          <div style="display:flex;flex-direction:column;gap:16px;margin-top:30px">
+            <img src="https://images.unsplash.com/photo-1586788680434-30d324b2d46f?w=500" alt="Red Velvet" style="width:160px;height:160px;object-fit:cover;border-radius:20px;box-shadow:var(--shadow)" />
+            <img src="https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=500" alt="Strawberry" style="width:160px;height:140px;object-fit:cover;border-radius:20px;box-shadow:var(--shadow)" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section style="background:white;padding:50px 0">
+    <div class="container">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:30px;text-align:center">
+        <div style="padding:24px">
+          <div style="font-size:40px;margin-bottom:12px">🎂</div>
+          <h3 style="font-family:var(--font-display);margin-bottom:8px">Fresh Daily</h3>
+          <p style="color:var(--text-muted);font-size:14px">Every cake baked on order, never frozen</p>
+        </div>
+        <div style="padding:24px">
+          <div style="font-size:40px;margin-bottom:12px">🚚</div>
+          <h3 style="font-family:var(--font-display);margin-bottom:8px">Fast Delivery</h3>
+          <p style="color:var(--text-muted);font-size:14px">Same day delivery available</p>
+        </div>
+        <div style="padding:24px">
+          <div style="font-size:40px;margin-bottom:12px">✨</div>
+          <h3 style="font-family:var(--font-display);margin-bottom:8px">Premium Quality</h3>
+          <p style="color:var(--text-muted);font-size:14px">Finest Belgian chocolate & fresh cream</p>
+        </div>
+        <div style="padding:24px">
+          <div style="font-size:40px;margin-bottom:12px">🎁</div>
+          <h3 style="font-family:var(--font-display);margin-bottom:8px">Custom Designs</h3>
+          <p style="color:var(--text-muted);font-size:14px">Personalized cakes for every occasion</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED PRODUCTS -->
+  <section style="padding:60px 0">
+    <div class="container">
+      <div class="section-title">
+        <h2>Our Bestsellers</h2>
+        <p>Most loved cakes by our happy customers</p>
+        <div class="title-line"></div>
+      </div>
+      <div id="featured-products" class="products-grid"></div>
+      <div class="text-center mt-4">
+        <a href="products.html" class="btn btn-outline btn-lg">View All Cakes →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORY SHOWCASE -->
+  <section style="padding:40px 0 60px;background:var(--cream-dark)">
+    <div class="container">
+      <div class="section-title">
+        <h2>Shop by Category</h2>
+        <p>Find your perfect cake</p>
+        <div class="title-line"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px">
+        <a href="products.html?category=Classic" class="card text-center" style="text-decoration:none;transition:all 0.3s;cursor:pointer" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+          <div style="font-size:48px;margin-bottom:12px">🎂</div>
+          <h3 style="font-family:var(--font-display);font-size:16px">Classic</h3>
+          <p style="color:var(--text-muted);font-size:13px;margin-top:6px">Timeless favorites</p>
+        </a>
+        <a href="products.html?category=Chocolate" class="card text-center" style="text-decoration:none;transition:all 0.3s" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+          <div style="font-size:48px;margin-bottom:12px">🍫</div>
+          <h3 style="font-family:var(--font-display);font-size:16px">Chocolate</h3>
+          <p style="color:var(--text-muted);font-size:13px;margin-top:6px">Rich & indulgent</p>
+        </a>
+        <a href="products.html?category=Fruit" class="card text-center" style="text-decoration:none;transition:all 0.3s" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+          <div style="font-size:48px;margin-bottom:12px">🍓</div>
+          <h3 style="font-family:var(--font-display);font-size:16px">Fruit</h3>
+          <p style="color:var(--text-muted);font-size:13px;margin-top:6px">Fresh & refreshing</p>
+        </a>
+        <a href="products.html?category=Custom" class="card text-center" style="text-decoration:none;transition:all 0.3s" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+          <div style="font-size:48px;margin-bottom:12px">🌈</div>
+          <h3 style="font-family:var(--font-display);font-size:16px">Custom</h3>
+          <p style="color:var(--text-muted);font-size:13px;margin-top:6px">Made your way</p>
+        </a>
+        <a href="products.html?category=Special" class="card text-center" style="text-decoration:none;transition:all 0.3s" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+          <div style="font-size:48px;margin-bottom:12px">⭐</div>
+          <h3 style="font-family:var(--font-display);font-size:16px">Special</h3>
+          <p style="color:var(--text-muted);font-size:13px;margin-top:6px">Exotic creations</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div id="main-footer"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderHeader();
+    renderFooter();
+
+    async function loadFeatured() {
+      const grid = document.getElementById('featured-products');
+      grid.innerHTML = '<div class="loading-screen"><div class="spinner"></div></div>';
+      try {
+        const products = await apiRequest('/products');
+        const featured = products.slice(0, 6);
+        grid.innerHTML = featured.map(p => `
+          <div class="product-card" onclick="location.href='product-detail.html?id=${p.id}'">
+            <div class="img-wrap">
+              <img src="${p.image}" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600'" />
+              <div class="card-badge">${p.category}</div>
+            </div>
+            <div class="card-body">
+              <div class="card-category">${p.category}</div>
+              <div class="card-name">${p.name}</div>
+              <div class="card-desc">${p.description}</div>
+              <div class="card-footer">
+                <div class="card-price">${formatPrice(p.price)} <span>/ cake</span></div>
+                <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();addToCart(${p.id})">Add to Cart</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        grid.innerHTML = '<p class="text-center" style="color:var(--text-muted)">Failed to load products.</p>';
+      }
+    }
+
+    async function addToCart(productId) {
+      if (!Auth.isLoggedIn()) { showToast('Please login to add items to cart!', 'warning'); setTimeout(() => location.href = 'login.html', 1000); return; }
+      if (Auth.isAdmin()) { showToast('Admins cannot place orders.', 'error'); return; }
+      try {
+        await apiRequest('/cart/add', 'POST', { product_id: productId, quantity: 1 }, true);
+        showToast('Added to cart! 🛒', 'success');
+        updateCartCount();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    loadFeatured();
+  </script>
+</body>
+</html>

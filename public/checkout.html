@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout – Cake Nest BakeShop</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="main-header"></div>
+
+  <div class="page-header">
+    <div class="container">
+      <h1>🧾 Checkout</h1>
+      <p>Complete your order</p>
+    </div>
+  </div>
+
+  <div class="container" style="padding-bottom:80px">
+    <div id="checkout-content"></div>
+  </div>
+
+  <div id="main-footer"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderHeader();
+    renderFooter();
+
+    if (!Auth.isLoggedIn()) { window.location.href = 'login.html'; }
+    if (Auth.isAdmin()) { window.location.href = 'admin-dashboard.html'; }
+
+    let cartItems = [];
+    const user = Auth.getUser();
+
+    async function loadCheckout() {
+      const content = document.getElementById('checkout-content');
+      content.innerHTML = '<div class="loading-screen"><div class="spinner"></div></div>';
+
+      try {
+        cartItems = await apiRequest('/cart', 'GET', null, true);
+        if (cartItems.length === 0) {
+          content.innerHTML = `<div class="empty-state"><div class="icon">🛒</div><h3>Cart is empty</h3><a href="products.html" class="btn btn-primary">Shop Now</a></div>`;
+          return;
+        }
+        renderCheckout();
+      } catch (e) {
+        content.innerHTML = '<div class="alert alert-error">Failed to load checkout.</div>';
+      }
+    }
+
+    function renderCheckout() {
+      const subtotal = cartItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
+      const delivery = subtotal >= 1500 ? 0 : 99;
+      const total = subtotal + delivery;
+
+      document.getElementById('checkout-content').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 360px;gap:32px;align-items:start">
+          <div>
+            <div class="card mb-3">
+              <h3 style="font-family:var(--font-display);font-size:20px;margin-bottom:24px">📋 Delivery Details</h3>
+              <div id="form-msg"></div>
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" id="customer_name" placeholder="Your full name" value="${user?.name || ''}" />
+              </div>
+              <div class="form-group">
+                <label>Phone Number *</label>
+                <input type="tel" id="phone" placeholder="+91 98765 43210" />
+              </div>
+              <div class="form-group">
+                <label>Delivery Address *</label>
+                <textarea id="address" placeholder="Full delivery address including street, area, city, pincode..." rows="4"></textarea>
+              </div>
+              <div class="form-group">
+                <label>Payment Method</label>
+                <select id="payment_method">
+                  <option value="Cash on Delivery">💵 Cash on Delivery</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="font-family:var(--font-display);font-size:20px;margin-bottom:16px">📦 Order Items</h3>
+              ${cartItems.map(item => `
+                <div class="order-item">
+                  <img src="${item.image}" alt="${item.name}" onerror="this.src='https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=200'" />
+                  <div class="order-item-info">
+                    <p>${item.name}</p>
+                    <span>Qty: ${item.quantity} × ${formatPrice(item.price)}</span>
+                  </div>
+                  <strong style="color:var(--primary-dark)">${formatPrice(item.price * item.quantity)}</strong>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card" style="position:sticky;top:100px">
+            <h3 style="font-family:var(--font-display);font-size:20px;margin-bottom:20px">💰 Price Summary</h3>
+            <div style="display:flex;flex-direction:column;gap:14px">
+              <div style="display:flex;justify-content:space-between;font-size:15px">
+                <span style="color:var(--text-muted)">Subtotal</span>
+                <span>${formatPrice(subtotal)}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:15px">
+                <span style="color:var(--text-muted)">Delivery</span>
+                <span style="color:${delivery === 0 ? 'var(--success)' : 'var(--text)'}">${delivery === 0 ? 'FREE 🎉' : formatPrice(delivery)}</span>
+              </div>
+              <div style="border-top:2px solid var(--border);padding-top:16px;display:flex;justify-content:space-between;font-size:20px;font-weight:700">
+                <span>Total</span>
+                <span style="color:var(--primary-dark)">${formatPrice(total)}</span>
+              </div>
+            </div>
+
+            <button class="btn btn-primary w-full mt-3 btn-lg" onclick="placeOrder()" id="place-btn">
+              🎂 Place Order
+            </button>
+            <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:12px;line-height:1.6">
+              By placing your order, you agree to our<br/>terms & conditions. Cash on Delivery.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function placeOrder() {
+      const name = document.getElementById('customer_name')?.value?.trim();
+      const phone = document.getElementById('phone')?.value?.trim();
+      const address = document.getElementById('address')?.value?.trim();
+      const payment_method = document.getElementById('payment_method')?.value;
+      const msgEl = document.getElementById('form-msg');
+      const btn = document.getElementById('place-btn');
+
+      if (!name || !phone || !address) {
+        msgEl.innerHTML = '<div class="alert alert-error">Please fill in all required fields.</div>';
+        return;
+      }
+      if (phone.replace(/\D/g, '').length < 10) {
+        msgEl.innerHTML = '<div class="alert alert-error">Please enter a valid phone number.</div>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Placing Order...';
+      msgEl.innerHTML = '';
+
+      try {
+        const result = await apiRequest('/orders/place', 'POST', { customer_name: name, phone, address, payment_method }, true);
+        updateCartCount();
+        // Redirect to my orders
+        window.location.href = 'my-orders.html?success=1';
+      } catch (e) {
+        msgEl.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+        btn.disabled = false;
+        btn.innerHTML = '🎂 Place Order';
+      }
+    }
+
+    loadCheckout();
+  </script>
+</body>
+</html>

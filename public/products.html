@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Our Cakes – Cake Nest BakeShop</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="main-header"></div>
+
+  <div class="page-header">
+    <div class="container">
+      <h1>🎂 Our Cake Collection</h1>
+      <p>Handcrafted premium cakes for every celebration</p>
+    </div>
+  </div>
+
+  <div class="container" style="padding-bottom:60px">
+    <!-- Filters -->
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:32px;align-items:center">
+      <span style="font-weight:600;color:var(--text-muted);font-size:14px">Filter:</span>
+      <div id="category-filters" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+        <span style="font-size:13px;color:var(--text-muted)">Sort:</span>
+        <select id="sort-select" onchange="renderProducts()" style="padding:8px 14px;border:2px solid var(--border);border-radius:50px;background:white;font-family:var(--font-body);font-size:14px;outline:none;color:var(--text)">
+          <option value="default">Default</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="name">Name A-Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="results-info" style="font-size:14px;color:var(--text-muted);margin-bottom:16px"></div>
+    <div id="products-grid" class="products-grid"></div>
+  </div>
+
+  <div id="main-footer"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderHeader();
+    renderFooter();
+
+    const CATEGORIES = ['All', 'Classic', 'Chocolate', 'Fruit'];
+    let allProducts = [];
+    let activeCategory = 'All';
+    let searchQuery = '';
+
+    // Parse URL params
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('category')) activeCategory = params.get('category');
+    if (params.get('search')) searchQuery = params.get('search');
+
+    // Render filter buttons
+    const filterContainer = document.getElementById('category-filters');
+    CATEGORIES.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-sm ' + (cat === activeCategory ? 'btn-primary' : 'btn-outline');
+      btn.textContent = cat;
+      btn.style.borderRadius = '50px';
+      btn.onclick = () => {
+        activeCategory = cat;
+        document.querySelectorAll('#category-filters button').forEach(b => b.className = 'btn btn-sm btn-outline');
+        btn.className = 'btn btn-sm btn-primary';
+        renderProducts();
+      };
+      filterContainer.appendChild(btn);
+    });
+
+    function renderProducts() {
+      const sort = document.getElementById('sort-select').value;
+      let filtered = [...allProducts];
+
+      if (activeCategory !== 'All') filtered = filtered.filter(p => p.category === activeCategory);
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        filtered = filtered.filter(p => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+      }
+
+      if (sort === 'price-asc') filtered.sort((a,b) => a.price - b.price);
+      else if (sort === 'price-desc') filtered.sort((a,b) => b.price - a.price);
+      else if (sort === 'name') filtered.sort((a,b) => a.name.localeCompare(b.name));
+
+      document.getElementById('results-info').textContent = `Showing ${filtered.length} cake${filtered.length !== 1 ? 's' : ''}${searchQuery ? ` for "${searchQuery}"` : ''}`;
+
+      const grid = document.getElementById('products-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div><h3>No cakes found</h3><p>Try a different search or category</p><a href="products.html" class="btn btn-primary">Clear Filters</a></div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => `
+        <div class="product-card" onclick="location.href='product-detail.html?id=${p.id}'">
+          <div class="img-wrap">
+            <img src="${p.image}" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600'" />
+            <div class="card-badge">${p.category}</div>
+            ${p.stock < 5 ? `<div style="position:absolute;top:14px;right:14px;background:#e74c3c;color:white;font-size:11px;font-weight:600;padding:4px 10px;border-radius:50px;">Low Stock</div>` : ''}
+          </div>
+          <div class="card-body">
+            <div class="card-category">${p.category}</div>
+            <div class="card-name">${p.name}</div>
+            <div class="card-desc">${p.description}</div>
+            <div class="card-footer">
+              <div class="card-price">${formatPrice(p.price)} <span>/ cake</span></div>
+              <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();addToCart(${p.id})" ${p.stock === 0 ? 'disabled' : ''}>${p.stock === 0 ? 'Out of Stock' : 'Add to Cart'}</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function addToCart(productId) {
+      if (!Auth.isLoggedIn()) { showToast('Please login to add items to cart!', 'warning'); setTimeout(() => location.href = 'login.html', 1000); return; }
+      if (Auth.isAdmin()) { showToast('Admins cannot place orders.', 'error'); return; }
+      try {
+        await apiRequest('/cart/add', 'POST', { product_id: productId, quantity: 1 }, true);
+        showToast('Added to cart! 🛒', 'success');
+        updateCartCount();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function loadProducts() {
+      const grid = document.getElementById('products-grid');
+      grid.innerHTML = '<div class="loading-screen" style="grid-column:1/-1"><div class="spinner"></div><p>Loading cakes...</p></div>';
+      try {
+        allProducts = await apiRequest('/products');
+        renderProducts();
+      } catch (e) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">❌</div><h3>Failed to load</h3><p>Please try refreshing the page.</p></div>';
+      }
+    }
+
+    // Set search input if coming from search
+    if (searchQuery) {
+      window.addEventListener('DOMContentLoaded', () => {
+        const si = document.getElementById('search-input');
+        if (si) si.value = searchQuery;
+      });
+    }
+
+    loadProducts();
+  </script>
+</body>
+</html>

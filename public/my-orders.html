@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders – Cake Nest BakeShop</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="main-header"></div>
+
+  <div class="page-header">
+    <div class="container">
+      <h1>📦 My Orders</h1>
+      <p>Track all your cake orders</p>
+    </div>
+  </div>
+
+  <div class="container" style="padding-bottom:80px">
+    <div id="orders-content"></div>
+  </div>
+
+  <div id="main-footer"></div>
+
+  <script src="js/app.js"></script>
+  <script>
+    renderHeader();
+    renderFooter();
+
+    if (!Auth.isLoggedIn()) { window.location.href = 'login.html'; }
+    if (Auth.isAdmin()) { window.location.href = 'admin-dashboard.html'; }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('success') === '1') {
+      setTimeout(() => showToast('🎂 Order placed successfully! We will confirm it soon.', 'success'), 500);
+    }
+
+    const STATUS_STEPS = ['Pending','Confirmed','Preparing','Out for Delivery','Delivered'];
+
+    async function loadOrders() {
+      const content = document.getElementById('orders-content');
+      content.innerHTML = '<div class="loading-screen"><div class="spinner"></div><p>Loading orders...</p></div>';
+      try {
+        const orders = await apiRequest('/orders/my-orders', 'GET', null, true);
+        if (orders.length === 0) {
+          content.innerHTML = `
+            <div class="empty-state">
+              <div class="icon">📦</div>
+              <h3>No orders yet</h3>
+              <p>You haven't placed any orders yet. Start shopping!</p>
+              <a href="products.html" class="btn btn-primary">Browse Cakes</a>
+            </div>`;
+          return;
+        }
+
+        content.innerHTML = orders.map(order => {
+          const stepIndex = STATUS_STEPS.indexOf(order.status);
+          const isCancelled = order.status === 'Cancelled';
+          const progressPct = isCancelled ? 0 : Math.max(0, (stepIndex / (STATUS_STEPS.length - 1)) * 100);
+
+          return `
+          <div class="order-card">
+            <div class="order-header">
+              <div class="order-id">
+                <strong>Order #${order.id}</strong>
+                Placed on ${formatDate(order.created_at)}
+              </div>
+              <span class="status-badge status-${order.status.replace(/ /g,'-')}">${order.status}</span>
+            </div>
+
+            ${!isCancelled ? `
+            <div style="margin-bottom:20px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:8px">
+                ${STATUS_STEPS.map((s,i) => `<span style="color:${i<=stepIndex?'var(--primary)':'var(--text-muted)'};font-weight:${i===stepIndex?'700':'400'}">${s}</span>`).join('')}
+              </div>
+              <div style="height:6px;background:var(--cream-dark);border-radius:10px;overflow:hidden">
+                <div style="height:100%;width:${progressPct}%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:10px;transition:width 0.5s"></div>
+              </div>
+            </div>` : ''}
+
+            <div class="order-items-list">
+              ${order.items.map(item => `
+                <div class="order-item">
+                  <img src="${item.image}" alt="${item.name}" onerror="this.src='https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=200'" />
+                  <div class="order-item-info">
+                    <p>${item.name}</p>
+                    <span>Qty: ${item.quantity} × ${formatPrice(item.price)}</span>
+                  </div>
+                  <strong style="color:var(--primary-dark)">${formatPrice(item.price * item.quantity)}</strong>
+                </div>
+              `).join('')}
+            </div>
+
+            <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+              <div style="font-size:13px;color:var(--text-muted)">
+                📍 ${order.address} &nbsp;|&nbsp; 📞 ${order.phone} &nbsp;|&nbsp; 💳 ${order.payment_method}
+              </div>
+              <div class="order-total">Total: ${formatPrice(order.total_amount)}</div>
+            </div>
+          </div>`;
+        }).join('');
+      } catch (e) {
+        content.innerHTML = '<div class="alert alert-error">Failed to load orders. Please try again.</div>';
+      }
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>

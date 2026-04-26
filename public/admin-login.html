@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login – Cake Nest BakeShop</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 24px;background:linear-gradient(135deg,#2C1810 0%,#5C3D2E 50%,#8B6355 100%)">
+    <div style="width:100%;max-width:420px">
+      <div class="text-center mb-3">
+        <div style="width:72px;height:72px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 16px">🎂</div>
+        <h2 style="font-family:var(--font-display);font-size:28px;color:white">Admin Portal</h2>
+        <p style="color:rgba(255,255,255,0.6);margin-top:8px">Cake Nest BakeShop Management</p>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:var(--radius);padding:36px;backdrop-filter:blur(10px)">
+        <div id="form-msg"></div>
+
+        <div class="form-group">
+          <label style="color:rgba(255,255,255,0.8)">Admin Email</label>
+          <input type="email" id="email" placeholder="admin@bakebliss.com" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:white" />
+        </div>
+        <div class="form-group">
+          <label style="color:rgba(255,255,255,0.8)">Password</label>
+          <input type="password" id="password" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:white" />
+        </div>
+
+        <button class="btn btn-primary w-full" id="login-btn" onclick="doLogin()" style="margin-top:8px">
+          🔐 Admin Login
+        </button>
+
+        <div class="text-center mt-3">
+          <a href="login.html" style="color:rgba(255,255,255,0.5);font-size:13px;text-decoration:none">← Back to Customer Login</a>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:20px;font-size:12px;color:rgba(255,255,255,0.3)">
+        Default: admin@bakebliss.com / admin123
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    if (Auth.isAdmin()) { window.location.href = 'admin-dashboard.html'; }
+
+    async function doLogin() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const msgEl = document.getElementById('form-msg');
+      const btn = document.getElementById('login-btn');
+
+      if (!email || !password) {
+        msgEl.innerHTML = '<div class="alert alert-error">Please enter email and password.</div>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Logging in...';
+      msgEl.innerHTML = '';
+
+      try {
+        const data = await apiRequest('/auth/login', 'POST', { email, password });
+        if (data.user.role !== 'admin') {
+          msgEl.innerHTML = '<div class="alert alert-error">❌ This account does not have admin access.</div>';
+          btn.disabled = false;
+          btn.innerHTML = '🔐 Admin Login';
+          return;
+        }
+        Auth.setAuth(data.token, data.user);
+        showToast('Welcome, Admin! 🎂', 'success');
+        setTimeout(() => window.location.href = 'admin-dashboard.html', 800);
+      } catch (e) {
+        msgEl.innerHTML = `<div class="alert alert-error">❌ ${e.message}</div>`;
+        btn.disabled = false;
+        btn.innerHTML = '🔐 Admin Login';
+      }
+    }
+  </script>
+</body>
+</html>
